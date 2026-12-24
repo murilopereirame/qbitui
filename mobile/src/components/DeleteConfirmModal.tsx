@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { fillOnGlass, glassModalAnimation, GlassSurface, liquidGlass } from '@/components/ui/glass';
 import type { ThemeColors } from '@/constants/theme';
 import { useThemedStyles } from '@/hooks/use-themed-styles';
 
@@ -37,9 +38,9 @@ export function DeleteConfirmModal({ visible, torrentName, count = 1, onCancel, 
   const isBulk = count > 1;
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+    <Modal visible={visible} transparent animationType={glassModalAnimation} onRequestClose={onCancel}>
       <View style={styles.overlay}>
-        <View style={styles.modal}>
+        <GlassSurface style={styles.modal} glassStyle={styles.modalGlass}>
           <Text style={styles.title}>Delete Torrent{isBulk ? 's' : ''}</Text>
           <Text style={styles.message} numberOfLines={3}>
             {isBulk ? `Remove ${count} torrents?` : `Remove "${torrentName}"?`}
@@ -60,7 +61,7 @@ export function DeleteConfirmModal({ visible, torrentName, count = 1, onCancel, 
               <Text style={styles.deleteText}>Delete</Text>
             </Pressable>
           </View>
-        </View>
+        </GlassSurface>
       </View>
     </Modal>
   );
@@ -85,6 +86,7 @@ StyleSheet.create({
       borderColor: c.borderStrong,
       gap: 16,
     },
+    modalGlass: { borderRadius: 32 },
     title: {
       color: c.text,
       fontSize: 18,
@@ -134,10 +136,8 @@ StyleSheet.create({
     cancelBtn: {
       flex: 1,
       paddingVertical: 12,
-      borderRadius: 10,
-      backgroundColor: c.surfaceRaised,
-      borderWidth: 1,
-      borderColor: c.borderStrong,
+      borderRadius: liquidGlass ? 22 : 10,
+      ...fillOnGlass(c.surfaceRaised, c.borderStrong),
       alignItems: 'center',
     },
     cancelText: {
@@ -148,7 +148,7 @@ StyleSheet.create({
     deleteBtn: {
       flex: 1,
       paddingVertical: 12,
-      borderRadius: 10,
+      borderRadius: liquidGlass ? 22 : 10,
       backgroundColor: c.dangerSoft,
       borderWidth: 1,
       borderColor: c.dangerBorder,

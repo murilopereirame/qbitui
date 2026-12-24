@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 
+import { fillOnGlass, GlassSheet, liquidGlass } from '@/components/ui/glass';
 import type { ThemeColors } from '@/constants/theme';
 import { useTorrents } from '@/hooks/use-qbit';
 import { useCategories, useTagMutations, useTags, useTorrentTaxonomy } from '@/hooks/use-taxonomy';
@@ -42,8 +43,7 @@ function Sheet({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.overlay} onPress={onClose}>
-        {/* Stop propagation so taps inside the sheet don't dismiss it. */}
-        <Pressable style={styles.sheet} onPress={() => {}}>
+        <GlassSheet style={styles.sheet}>
           <View style={styles.handle} />
           <View style={styles.sheetHeader}>
             <Text style={styles.sheetTitle}>{title}</Text>
@@ -55,7 +55,7 @@ function Sheet({
           <Pressable style={styles.closeBtn} onPress={onClose}>
             <Text style={styles.closeText}>Close</Text>
           </Pressable>
-        </Pressable>
+        </GlassSheet>
       </Pressable>
     </Modal>
   );
@@ -442,9 +442,7 @@ const createStyles = (c: ThemeColors) =>
     inputRow: { flexDirection: 'row', gap: 8, alignItems: 'center', marginBottom: 8 },
     input: {
       flex: 1,
-      backgroundColor: c.surface,
-      borderWidth: 1,
-      borderColor: c.borderStrong,
+      ...fillOnGlass(c.surface, c.borderStrong),
       borderRadius: 10,
       paddingHorizontal: 12,
       paddingVertical: 10,
@@ -464,10 +462,8 @@ const createStyles = (c: ThemeColors) =>
     closeBtn: {
       marginTop: 8,
       paddingVertical: 13,
-      borderRadius: 12,
-      backgroundColor: c.surface,
-      borderWidth: 1,
-      borderColor: c.border,
+      borderRadius: liquidGlass ? 24 : 12,
+      ...fillOnGlass(c.surface, c.border),
       alignItems: 'center',
     },
     closeText: { color: c.textSecondary, fontSize: 15, fontWeight: '600' },

@@ -20,11 +20,12 @@ import Animated, {
   ZoomIn,
   ZoomOut,
 } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DeleteConfirmModal } from '@/components/DeleteConfirmModal';
 import { CategoryPickerSheet, TagPickerSheet, TaxonomyFilterSheet } from '@/components/TaxonomySheets';
 import { TorrentActionSheet } from '@/components/TorrentActionSheet';
+import { fillOnGlass, glassModalAnimation, GlassSheet, GlassSurface, liquidGlass } from '@/components/ui/glass';
 import { stateColor, type ThemeColors } from '@/constants/theme';
 import { useTorrentAction, useTorrents, useTransfer } from '@/hooks/use-qbit';
 import { useTheme } from '@/hooks/use-theme';
@@ -73,6 +74,8 @@ const FILTERS: { key: TorrentFilter; label: string }[] = [
 
 export default function TorrentsScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const [controlsHeight, setControlsHeight] = useState(0);
   const colors = useTheme();
   const styles = useThemedStyles(createStyles);
   const {
@@ -167,10 +170,15 @@ export default function TorrentsScreen() {
     );
   }
 
-  return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+  // On glass the controls float over the list, so the list has to start below
+  // them.  UIKit already insets it by the safe area; this adds the remainder.
+  const topInset = liquidGlass ? Math.max(controlsHeight - insets.top, 0) : 0;
+  const layoutTransition = liquidGlass ? undefined : LinearTransition.duration(230);
+
+  const controls = (
+    <>
       {/* Header / Selection bar */}
-      <Animated.View layout={LinearTransition.duration(230)}>
+      <Animated.View layout={layoutTransition}>
 
         {selectionMode ? (<>
           <View style={styles.selectionBar}>
@@ -248,8 +256,6 @@ export default function TorrentsScreen() {
           </View>
         )}
       </Animated.View>
-
-      <Animated.View layout={LinearTransition.duration(230)} style={{ flex: 1 }}>
 
       {/* Search */}
       <View style={styles.searchWrap}>
@@ -335,15 +341,126 @@ export default function TorrentsScreen() {
           />
         </Pressable>
       </View>
+    </>
+  );
+
+  const list = isError ? (
+    <View style={styles.centered}>
+      <Text style={styles.errorText}>Failed to load torrents</Text>
+      <Pressable onPress={() => refetch()} style={styles.retryBtn}>
+        <Text style={styles.retryText}>Retry</Text>
+      </Pressable>
+    </View>
+  ) : isLoading ? (
+    <View style={styles.centered}>
+      <ActivityIndicator color={colors.accent} size="large" />
+    </View>
+  ) : (
+    <FlatList
+      data={filteredTorrents}
+      keyExtractor={(t) => t.hash}
+      extraData={selectedHashes}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={handleRefresh}
+          tintColor={colors.accent}
+          progressViewOffset={liquidGlass ? topInset : undefined}
+        />
+      }
+      contentInsetAdjustmentBehavior="automatic"
+      scrollIndicatorInsets={{ top: topInset }}
+      contentContainerStyle={[
+        { paddingTop: topInset },
+        filteredTorrents.length === 0 && styles.emptyContainer,
+      ]}
+      ListEmptyComponent={
+        <View style={styles.centered}>
+          <Text style={styles.emptyText}>No torrents found</Text>
+        </View>
+      }
+      renderItem={({ item: t }) => {
+        const badgeColor = stateColor(colors, getStateColor(t.state));
+        const isSelected = selectedHashes.has(t.hash);
+
+        return (
+          <Pressable
+            style={[styles.torrentRow, isSelected && styles.torrentRowSelected]}
+            onPress={() => {
+              if (selectionMode) toggleSelection(t.hash);
+              else router.push(`/torrent/${t.hash}`);
+            }}
+            onLongPress={() => {
+              if (selectionMode) toggleSelection(t.hash);
+              else setSheetTarget(t);
+            }}
+            delayLongPress={300}>
+            <View style={styles.torrentTop}>
+              {selectionMode && (
+                <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)}>
+                  <View style={[styles.checkbox, isSelected && styles.checkboxSelected]}>
+                    {isSelected && <MaterialIcons name="check" size={14} color={colors.textInverted} />}
+                  </View>
+                </Animated.View>
+              )}
+              <Text style={styles.torrentName} numberOfLines={1}>{t.name}</Text>
+              <View style={[styles.badge, { borderColor: badgeColor }]}>
+                <Text style={[styles.badgeText, { color: badgeColor }]}>
+                  {getStateLabel(t.state)}
+                </Text>
+              </View>
+            </View>
+
+            {/* Progress bar */}
+            <View style={styles.progressBg}>
+              <View
+                style={[styles.progressFill, { width: toPercent(t.progress) }]}
+              />
+            </View>
+
+            <View style={styles.torrentMeta}>
+              <Text style={styles.metaText}>{(t.progress * 100).toFixed(1)}%</Text>
+              <Text style={styles.metaText}>{formatBytes(t.size)}</Text>
+              <Text style={styles.metaDl}>↓ {formatSpeed(t.dlspeed)}</Text>
+              <Text style={styles.metaUl}>↑ {formatSpeed(t.upspeed)}</Text>
+              <Text style={styles.metaText}>ETA {formatETA(t.eta)}</Text>
+              <Text style={styles.metaRatio}>R {formatRatio(t.ratio)}</Text>
+            </View>
+          </Pressable>
+        );
+      }}
+    />
+  );
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={liquidGlass ? [] : ['top']}>
+      {liquidGlass ? (
+        <>
+          {/* First in the tree so the tab bar finds it and minimizes on scroll. */}
+          <View style={styles.listWrap}>{list}</View>
+          <GlassSurface
+            style={[styles.floatingControls, { paddingTop: insets.top }]}
+            onLayout={(e) => setControlsHeight(e.nativeEvent.layout.height)}>
+            {controls}
+          </GlassSurface>
+        </>
+      ) : (
+        <>
+          {controls}
+          <Animated.View layout={layoutTransition} style={styles.listWrap}>
+            {list}
+          </Animated.View>
+        </>
+      )}
 
       {/* Sort Modal */}
       <Modal
         visible={sortModalVisible}
         transparent
-        animationType="fade"
+        animationType={glassModalAnimation}
         onRequestClose={() => setSortModalVisible(false)}>
         <Pressable style={styles.modalOverlay} onPress={() => setSortModalVisible(false)}>
-          <View style={styles.sortSheet}>
+          <GlassSheet style={styles.sortSheet}>
             <Text style={styles.sortSheetTitle}>Sort by</Text>
             {SORT_OPTIONS.map(({ field, label }) => {
               const active = sortField === field;
@@ -368,94 +485,9 @@ export default function TorrentsScreen() {
                 </Pressable>
               );
             })}
-          </View>
+          </GlassSheet>
         </Pressable>
       </Modal>
-
-      {/* List */}
-      {isError ? (
-        <View style={styles.centered}>
-          <Text style={styles.errorText}>Failed to load torrents</Text>
-          <Pressable onPress={() => refetch()} style={styles.retryBtn}>
-            <Text style={styles.retryText}>Retry</Text>
-          </Pressable>
-        </View>
-      ) : isLoading ? (
-        <View style={styles.centered}>
-          <ActivityIndicator color={colors.accent} size="large" />
-        </View>
-      ) : (
-        <FlatList
-          data={filteredTorrents}
-          keyExtractor={(t) => t.hash}
-          extraData={selectedHashes}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={handleRefresh}
-              tintColor={colors.accent}
-            />
-          }
-          contentContainerStyle={filteredTorrents.length === 0 ? styles.emptyContainer : undefined}
-          ListEmptyComponent={
-            <View style={styles.centered}>
-              <Text style={styles.emptyText}>No torrents found</Text>
-            </View>
-          }
-          renderItem={({ item: t }) => {
-            const badgeColor = stateColor(colors, getStateColor(t.state));
-            const isSelected = selectedHashes.has(t.hash);
-
-            return (
-              <Pressable
-                style={[styles.torrentRow, isSelected && styles.torrentRowSelected]}
-                onPress={() => {
-                  if (selectionMode) toggleSelection(t.hash);
-                  else router.push(`/torrent/${t.hash}`);
-                }}
-                onLongPress={() => {
-                  if (selectionMode) toggleSelection(t.hash);
-                  else setSheetTarget(t);
-                }}
-                delayLongPress={300}>
-                <View style={styles.torrentTop}>
-                  {selectionMode && (
-                    <Animated.View entering={ZoomIn.duration(200)} exiting={ZoomOut.duration(150)}>
-                      <View style={[styles.checkbox, isSelected && styles.checkboxSelected]}>
-                        {isSelected && <MaterialIcons name="check" size={14} color={colors.textInverted} />}
-                      </View>
-                    </Animated.View>
-                  )}
-                  <Text style={styles.torrentName} numberOfLines={1}>{t.name}</Text>
-                  <View style={[styles.badge, { borderColor: badgeColor }]}>
-                    <Text style={[styles.badgeText, { color: badgeColor }]}>
-                      {getStateLabel(t.state)}
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Progress bar */}
-                <View style={styles.progressBg}>
-                  <View
-                    style={[styles.progressFill, { width: toPercent(t.progress) }]}
-                  />
-                </View>
-
-                <View style={styles.torrentMeta}>
-                  <Text style={styles.metaText}>{(t.progress * 100).toFixed(1)}%</Text>
-                  <Text style={styles.metaText}>{formatBytes(t.size)}</Text>
-                  <Text style={styles.metaDl}>↓ {formatSpeed(t.dlspeed)}</Text>
-                  <Text style={styles.metaUl}>↑ {formatSpeed(t.upspeed)}</Text>
-                  <Text style={styles.metaText}>ETA {formatETA(t.eta)}</Text>
-                  <Text style={styles.metaRatio}>R {formatRatio(t.ratio)}</Text>
-                </View>
-              </Pressable>
-            );
-          }}
-        />
-      )}
-
-      </Animated.View>
 
       <DeleteConfirmModal
         visible={!!deleteTarget}
@@ -542,13 +574,23 @@ function ActiveFilterChip({
 const createStyles = (c: ThemeColors) =>
 StyleSheet.create({
     safeArea: { flex: 1, backgroundColor: c.background },
+    listWrap: { flex: 1 },
+    floatingControls: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      paddingBottom: 6,
+      borderBottomLeftRadius: 28,
+      borderBottomRightRadius: 28,
+    },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       paddingHorizontal: 16,
       paddingVertical: 12,
-      borderBottomWidth: 1,
+      borderBottomWidth: liquidGlass ? 0 : 1,
       borderBottomColor: c.border,
     },
     headerTitle: { color: c.text, fontSize: 20, fontWeight: '700' },
@@ -564,15 +606,15 @@ StyleSheet.create({
       gap: 12,
       paddingHorizontal: 12,
       paddingVertical: 12,
-      backgroundColor: c.selectionBar,
-      borderBottomWidth: 1,
+      backgroundColor: liquidGlass ? 'transparent' : c.selectionBar,
+      borderBottomWidth: liquidGlass ? 0 : 1,
       borderBottomColor: c.selectionBorder,
     },
     selBarIconBtn: { padding: 2 },
     selBarCount: { color: c.text, fontSize: 16, fontWeight: '700', flex: 1 },
     selActionsWrap: {
-      backgroundColor: c.selectionSurface,
-      borderBottomWidth: 1,
+      backgroundColor: liquidGlass ? 'transparent' : c.selectionSurface,
+      borderBottomWidth: liquidGlass ? 0 : 1,
       borderBottomColor: c.selectionBorder,
     },
     selActionsRow: { paddingHorizontal: 10, paddingVertical: 8, gap: 8, alignItems: 'center' },
@@ -583,9 +625,7 @@ StyleSheet.create({
       paddingHorizontal: 12,
       paddingVertical: 7,
       borderRadius: 8,
-      backgroundColor: c.surfaceRaised,
-      borderWidth: 1,
-      borderColor: c.borderStrong,
+      ...fillOnGlass(c.surfaceRaised, c.borderStrong),
     },
     selActionBtnDanger: { backgroundColor: c.dangerSoft, borderColor: c.dangerBorder },
     selActionBtnDisabled: { opacity: 0.4 },
@@ -593,9 +633,7 @@ StyleSheet.create({
     selActionTextDanger: { color: c.dangerText },
     searchWrap: { paddingHorizontal: 12, paddingVertical: 8 },
     search: {
-      backgroundColor: c.surface,
-      borderWidth: 1,
-      borderColor: c.borderStrong,
+      ...fillOnGlass(c.surface, c.borderStrong),
       borderRadius: 10,
       paddingHorizontal: 14,
       paddingVertical: 10,
@@ -613,9 +651,7 @@ StyleSheet.create({
       marginLeft: 4,
       padding: 8,
       borderRadius: 20,
-      backgroundColor: c.surface,
-      borderWidth: 1,
-      borderColor: c.borderStrong,
+      ...fillOnGlass(c.surface, c.borderStrong),
     },
     labelsBtnActive: { backgroundColor: c.accentSoft, borderColor: c.accentBorder },
     activeFilterRow: {
@@ -644,9 +680,7 @@ StyleSheet.create({
       paddingHorizontal: 12,
       paddingVertical: 6,
       borderRadius: 20,
-      backgroundColor: c.surface,
-      borderWidth: 1,
-      borderColor: c.borderStrong,
+      ...fillOnGlass(c.surface, c.borderStrong),
     },
     filterChipActive: { backgroundColor: c.accentSoft, borderColor: c.accentBorder },
     filterLabel: { color: c.textSecondary, fontSize: 13, fontWeight: '500' },
@@ -732,9 +766,7 @@ StyleSheet.create({
       paddingHorizontal: 8,
       paddingVertical: 4,
       borderRadius: 6,
-      backgroundColor: c.surface,
-      borderWidth: 1,
-      borderColor: c.borderStrong,
+      ...fillOnGlass(c.surface, c.borderStrong),
     },
     sortBtnText: { color: c.textSubtle, fontSize: 12 },
     modalOverlay: {

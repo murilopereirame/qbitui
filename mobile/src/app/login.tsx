@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 
 import appIcon from '@/assets/images/icon.png';
+import { PrimaryButton } from '@/components/ui/glass';
 import type { ThemeColors } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useThemedStyles } from '@/hooks/use-themed-styles';
@@ -83,7 +84,8 @@ export default function LoginScreen() {
             Find your API token in qBittorrent → Settings → Web UI → API Key
           </Text>
 
-          <Pressable
+          <PrimaryButton
+            containerStyle={styles.buttonWrap}
             style={[styles.button, loading && styles.buttonDisabled]}
             onPress={handleConnect}
             disabled={loading}>
@@ -92,7 +94,7 @@ export default function LoginScreen() {
             ) : (
               <Text style={styles.buttonText}>Connect</Text>
             )}
-          </Pressable>
+          </PrimaryButton>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -154,12 +156,12 @@ StyleSheet.create({
       color: c.text,
       fontSize: 15,
     },
+    buttonWrap: { marginTop: 20 },
     button: {
       backgroundColor: c.accentStrong,
       borderRadius: 10,
       paddingVertical: 14,
       alignItems: 'center',
-      marginTop: 20,
     },
     buttonDisabled: {
       opacity: 0.6,
