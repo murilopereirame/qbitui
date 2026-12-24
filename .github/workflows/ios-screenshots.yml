@@ -9,7 +9,12 @@ permissions:
   actions: read
 jobs:
   shots:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Intel machines are a separate pool, for when the arm64 one is full.
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -57,7 +62,7 @@ jobs:
           MAESTRO_CLI_NO_ANALYTICS: "1"
           MAESTRO_DRIVER_STARTUP_TIMEOUT: "240000"
         run: |
-          export JAVA_HOME=$JAVA_HOME_17_arm64
+          export JAVA_HOME=${JAVA_HOME_17_arm64:-$JAVA_HOME_17_X64}
           curl -Ls https://get.maestro.mobile.dev | bash >/dev/null
           export PATH=$PATH:$HOME/.maestro/bin
           cat > /tmp/mock.js <<'J'
