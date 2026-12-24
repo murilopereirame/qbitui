@@ -14,8 +14,9 @@ jobs:
       matrix:
         # Intel machines are a separate pool, for when the arm64 one is full.
         os: [macos-15-intel]
+        flow: [list, light, delete, details, tabs]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -70,7 +71,7 @@ jobs:
           const st=['downloading','uploading','downloading','stalledUP','pausedDL','uploading'];
           const T=names.map((name,i)=>{const s=st[i%6],up=/UP|upl/.test(s);return{hash:'h'+i,name,size:(1.2+i*.7)*1e9,progress:up?1:.15+i*.06,dlspeed:up||s=='pausedDL'?0:(3+i)*1e6,upspeed:s=='pausedDL'?0:4e5+i*6e4,eta:up?8640000:900+i*120,ratio:.4+i*.2,state:s,category:i%2?'Linux':'',tags:i%3?'iso':'',added_on:1766500000-i*9000,save_path:'/downloads',content_path:'/downloads/'+name,magnet_uri:''}});
           const props={save_path:'/downloads',total_size:12e8,total_downloaded:3e8,total_uploaded:1e8,share_ratio:.4,dl_speed:3e6,up_speed:4e5,seeds:18,seeds_total:240,peers:6,peers_total:31,eta:900,nb_connections:24,nb_connections_limit:100,addition_date:1766500000,completion_date:-1,pieces_num:4800,piece_size:262144,created_by:'mktorrent',comment:'Demo',infohash_v1:'0123456789abcdef',infohash_v2:''};
-          require('http').createServer((q,r)=>{const p=q.url;const j=p.includes('torrents/info')?T:p.includes('properties')?props:p.includes('/files')?Array.from({length:14},(_,i)=>({index:i,name:`release/part-${String(i+1).padStart(2,'0')}.bin`,size:8e7,progress:.1*(i%10),priority:i%4?1:6})):p.includes('trackers')?[{url:'https://tracker.example.org/announce',num_seeds:18,num_peers:6,msg:''}]:p.includes('categories')?{Linux:{name:'Linux',savePath:'/downloads/linux'},Video:{name:'Video',savePath:''}}:p.includes('/tags')?['iso','lts']:p.includes('transfer')?{dl_info_speed:17e6,up_info_speed:2.4e6,dht_nodes:384,connection_status:'connected'}:'v5.1.4';r.setHeader('content-type',typeof j=='string'?'text/plain':'application/json');r.end(typeof j=='string'?j:JSON.stringify(j))}).listen(4999);
+          require('http').createServer((q,r)=>{const p=q.url;require('fs').appendFileSync('/tmp/polls',new Date().toTimeString().slice(0,8)+' '+p+'\n');const j=p.includes('torrents/info')?T:p.includes('properties')?props:p.includes('/files')?Array.from({length:14},(_,i)=>({index:i,name:`release/part-${String(i+1).padStart(2,'0')}.bin`,size:8e7,progress:.1*(i%10),priority:i%4?1:6})):p.includes('trackers')?[{url:'https://tracker.example.org/announce',num_seeds:18,num_peers:6,msg:''}]:p.includes('categories')?{Linux:{name:'Linux',savePath:'/downloads/linux'},Video:{name:'Video',savePath:''}}:p.includes('/tags')?['iso','lts']:p.includes('transfer')?{dl_info_speed:17e6,up_info_speed:2.4e6,dht_nodes:384,connection_status:'connected'}:'v5.1.4';r.setHeader('content-type',typeof j=='string'?'text/plain':'application/json');r.end(typeof j=='string'?j:JSON.stringify(j))}).listen(4999);
           J
           node /tmp/mock.js & 
           mkdir -p /tmp/flows /tmp/out; cd /tmp/flows
@@ -129,13 +130,20 @@ jobs:
           $w
           - takeScreenshot: 10-labels
           Y
-          xcrun simctl ui $UDID appearance dark
-          for f in list sheet delete sort details tabs; do maestro --device $UDID test $f.yaml || { echo "FAILED $f"; xcrun simctl io $UDID screenshot /tmp/out/fail-$f.png; }; done
-          xcrun simctl ui $UDID appearance light
-          sed 's#takeScreenshot: #takeScreenshot: light-#' list.yaml > ll.yaml; maestro --device $UDID test ll.yaml || true
+          sed 's#takeScreenshot: #takeScreenshot: light-#' list.yaml > light.yaml
+          F=${{ matrix.flow }}
+          xcrun simctl ui $UDID appearance $([ $F = light ] && echo light || echo dark)
+          perl -e 'alarm shift; exec @ARGV' 660 maestro --device $UDID test $F.yaml || {
+            echo "FAILED $F at $(date +%T)"
+            xcrun simctl io $UDID screenshot /tmp/out/fail-$F.png
+            PID=$(pgrep -f 'qbitUI.app/' | head -1); ps -o pid,%cpu,time,command -p $PID | cut -c1-120
+            sample $PID 3 -file /tmp/sample.txt >/dev/null 2>&1; sed -n '/Call graph/,/Total number/p' /tmp/sample.txt | cut -c1-190 | head -90
+            echo "last polls:"; tail -4 /tmp/polls
+            sleep 6; date +%T; tail -2 /tmp/polls
+          }
           find $HOME/.maestro /tmp/flows \( -name '[01][0-9]-*.png' -o -name 'light-*.png' \) -exec cp {} /tmp/out/ \;
           ls -l /tmp/out
       - name: Print the images
         if: always()
         run: |
-          cd /tmp/out; for f in *.png; do sips -Z 1300 -s format jpeg -s formatOptions 80 "$f" --out "${f%.png}.jpg" >/dev/null; echo "@@BEGIN ${f%.png}"; base64 -b 3000 -i "${f%.png}.jpg"; echo "@@END"; done
+          cd /tmp/out; ls; for f in *.png; do [ -f "$f" ] || continue; sips -Z 1300 -s format jpeg -s formatOptions 80 "$f" --out "${f%.png}.jpg" >/dev/null; echo "@@BEGIN ${f%.png}"; base64 -b 3000 -i "${f%.png}.jpg"; echo "@@END"; done
