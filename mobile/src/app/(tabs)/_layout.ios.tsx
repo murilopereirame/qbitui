@@ -12,7 +12,7 @@ export default function TabsLayout() {
   const contentStyle = { backgroundColor: colors.background };
 
   return (
-    <NativeTabs tintColor={colors.accent} minimizeBehavior="onScrollDown">
+    <NativeTabs tintColor={colors.accent}>
       <NativeTabs.Trigger name="index" contentStyle={contentStyle}>
         <NativeTabs.Trigger.Label>Torrents</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon

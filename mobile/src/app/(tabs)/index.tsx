@@ -436,7 +436,7 @@ export default function TorrentsScreen() {
     <SafeAreaView style={styles.safeArea} edges={liquidGlass ? [] : ['top']}>
       {liquidGlass ? (
         <>
-          {/* First in the tree so the tab bar finds it and minimizes on scroll. */}
+          {/* First, so the controls below are drawn over it. */}
           <View style={styles.listWrap}>{list}</View>
           <GlassSurface
             style={[styles.floatingControls, { paddingTop: insets.top }]}
