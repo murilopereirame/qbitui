@@ -81,7 +81,7 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen
             name="torrent/[hash]"
-            options={{ headerShown: true, title: 'Torrent Details', presentation: 'card', headerTransparent: liquidGlass }}
+            options={{ headerShown: true, title: 'Torrent Details', headerBackButtonDisplayMode: 'minimal', presentation: 'card', headerTransparent: liquidGlass }}
           />
           <Stack.Screen
             name="logs"
@@ -89,7 +89,7 @@ export default function RootLayout() {
           />
           <Stack.Screen
             name="labels"
-            options={{ headerShown: true, title: 'Categories & Tags', presentation: 'card', headerTransparent: liquidGlass }}
+            options={{ headerShown: true, title: 'Categories & Tags', headerBackButtonDisplayMode: 'minimal', presentation: 'card', headerTransparent: liquidGlass }}
           />
         </Stack>
       </ThemeProvider>

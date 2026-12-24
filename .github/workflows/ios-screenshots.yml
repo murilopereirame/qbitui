@@ -14,7 +14,7 @@ jobs:
       matrix:
         # Intel machines are a separate pool, for when the arm64 one is full.
         os: [macos-15-intel]
-        flow: [selection, delete, files, labels]
+        flow: [delete, labels]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
@@ -92,10 +92,17 @@ jobs:
           $w
           - swipe: {start: "50%,80%", end: "50%,30%", duration: 600}
           $w
-          - tapOn: {point: "25%,87%"}
+          - takeScreenshot: 13-sheet-scrolled
+          - tapOn: "Delete"
           - extendedWaitUntil: {visible: "Delete Torrent", timeout: 45000}
           $w
           - takeScreenshot: 12-delete
+          - tapOn: "Cancel"
+          - extendedWaitUntil: {notVisible: "Delete Torrent", timeout: 45000}
+          - longPressOn: "debian-13.*"
+          - extendedWaitUntil: {visible: "Magnet link", timeout: 45000}
+          - tapOn: {point: "50%,8%"}
+          - extendedWaitUntil: {notVisible: "Magnet link", timeout: 45000}
           Y
           printf '%s' "$H" > files.yaml; cat >> files.yaml <<Y
           - tapOn: "ubuntu-26.*"

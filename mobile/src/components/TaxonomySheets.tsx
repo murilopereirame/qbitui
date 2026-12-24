@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native';
 
-import { fillOnGlass, GlassSheet, liquidGlass } from '@/components/ui/glass';
+import { DismissableOverlay, fillOnGlass, GlassSheet, liquidGlass } from '@/components/ui/glass';
 import type { ThemeColors } from '@/constants/theme';
 import { useTorrents } from '@/hooks/use-qbit';
 import { useCategories, useTagMutations, useTags, useTorrentTaxonomy } from '@/hooks/use-taxonomy';
@@ -42,7 +42,7 @@ function Sheet({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.overlay} onPress={onClose}>
+      <DismissableOverlay style={styles.overlay} onDismiss={onClose}>
         <GlassSheet style={styles.sheet}>
           <View style={styles.handle} />
           <View style={styles.sheetHeader}>
@@ -56,7 +56,7 @@ function Sheet({
             <Text style={styles.closeText}>Close</Text>
           </Pressable>
         </GlassSheet>
-      </Pressable>
+      </DismissableOverlay>
     </Modal>
   );
 }

@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 
 import { CategoryPickerSheet, TagPickerSheet } from '@/components/TaxonomySheets';
-import { fillOnGlass, GlassSheet, liquidGlass } from '@/components/ui/glass';
+import { DismissableOverlay, fillOnGlass, GlassSheet, liquidGlass } from '@/components/ui/glass';
 import { stateColor as stateTokenColor, type ThemeColors } from '@/constants/theme';
 import { useApi, useTorrentAction, useTorrents } from '@/hooks/use-qbit';
 import { useTheme } from '@/hooks/use-theme';
@@ -134,7 +134,7 @@ export function TorrentActionSheet({ torrent: target, onClose, onSelect, onDelet
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
-      <Pressable style={styles.overlay} onPress={close}>
+      <DismissableOverlay style={styles.overlay} onDismiss={close}>
         <GlassSheet style={styles.sheet}>
           <View style={styles.handle} />
 
@@ -263,7 +263,7 @@ export function TorrentActionSheet({ torrent: target, onClose, onSelect, onDelet
             </>
           )}
         </GlassSheet>
-      </Pressable>
+      </DismissableOverlay>
     </Modal>
   );
 }

@@ -15,7 +15,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SpeedCharts } from '@/components/SpeedCharts';
-import { fillOnGlass, glassModalAnimation, GlassSheet, GlassSurface, liquidGlass } from '@/components/ui/glass';
+import { DismissableOverlay, fillOnGlass, glassModalAnimation, GlassSheet, GlassSurface, liquidGlass } from '@/components/ui/glass';
 import type { ThemeColors } from '@/constants/theme';
 import { useSetTorrentFilePriority, useTorrentDetails, useTorrents } from '@/hooks/use-qbit';
 import { useSpeedHistory } from '@/hooks/use-speed-history';
@@ -310,7 +310,7 @@ export default function TorrentDetailsScreen() {
             transparent
             animationType={glassModalAnimation}
             onRequestClose={() => setPriorityPickerOpen(false)}>
-            <Pressable style={styles.modalOverlay} onPress={() => setPriorityPickerOpen(false)}>
+            <DismissableOverlay style={styles.modalOverlay} onDismiss={() => setPriorityPickerOpen(false)}>
               <GlassSheet style={styles.prioritySheet}>
                 <Text style={styles.sheetTitle}>Set Priority</Text>
                 {FILE_PRIORITIES.map((opt) => (
@@ -328,7 +328,7 @@ export default function TorrentDetailsScreen() {
                   <Text style={styles.sheetCancelText}>Cancel</Text>
                 </Pressable>
               </GlassSheet>
-            </Pressable>
+            </DismissableOverlay>
           </Modal>
         </>
       )}

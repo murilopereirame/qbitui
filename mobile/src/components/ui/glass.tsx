@@ -77,18 +77,36 @@ export function GlassSurface({
   );
 }
 
+interface DismissableOverlayProps {
+  style?: StyleProp<ViewStyle>;
+  onDismiss: () => void;
+  children: React.ReactNode;
+}
+
 /**
- * The body of a bottom sheet.  It claims touches so that tapping inside it does
- * not reach the dismissing overlay behind.
+ * The dimmed area behind a sheet or dialog; tapping it dismisses.
+ *
+ * The touch target is a sibling of the content, not its parent.  A pressable
+ * parent would hide the content's controls from VoiceOver, and React Native
+ * blocks a scroll view from scrolling while one of its ancestors holds the touch.
  */
-export function GlassSheet({ glassStyle, ...rest }: GlassSurfaceProps) {
+export function DismissableOverlay({ style, onDismiss, children }: DismissableOverlayProps) {
   return (
-    <GlassSurface
-      onStartShouldSetResponder={() => true}
-      glassStyle={[styles.sheet, glassStyle]}
-      {...rest}
-    />
+    <View style={style}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Dismiss"
+        style={StyleSheet.absoluteFill}
+        onPress={onDismiss}
+      />
+      {children}
+    </View>
   );
+}
+
+/** The body of a bottom sheet. */
+export function GlassSheet({ glassStyle, ...rest }: GlassSurfaceProps) {
+  return <GlassSurface glassStyle={[styles.sheet, glassStyle]} {...rest} />;
 }
 
 interface PrimaryButtonProps {

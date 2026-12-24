@@ -14,7 +14,7 @@ import {
   View,
 } from 'react-native';
 
-import { glassModalAnimation, GlassSurface } from '@/components/ui/glass';
+import { DismissableOverlay, glassModalAnimation, GlassSurface } from '@/components/ui/glass';
 import type { ThemeColors } from '@/constants/theme';
 import { useTorrents } from '@/hooks/use-qbit';
 import { useCategories, useCategoryMutations, useTagMutations, useTags } from '@/hooks/use-taxonomy';
@@ -216,12 +216,8 @@ function EditCategoryModal({
 
   return (
     <Modal visible={!!target} transparent animationType={glassModalAnimation} onRequestClose={onClose}>
-      <Pressable style={styles.modalOverlay} onPress={onClose}>
-        {/* Claims touches so taps inside the card don't dismiss it. */}
-        <GlassSurface
-          style={styles.modalCard}
-          glassStyle={styles.modalCardGlass}
-          onStartShouldSetResponder={() => true}>
+      <DismissableOverlay style={styles.modalOverlay} onDismiss={onClose}>
+        <GlassSurface style={styles.modalCard} glassStyle={styles.modalCardGlass}>
           <Text style={styles.modalTitle}>{target?.name}</Text>
           <Text style={styles.modalHint}>Where torrents in this category are saved.</Text>
           <TextInput
@@ -246,7 +242,7 @@ function EditCategoryModal({
             </Pressable>
           </View>
         </GlassSurface>
-      </Pressable>
+      </DismissableOverlay>
     </Modal>
   );
 }

@@ -25,7 +25,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DeleteConfirmModal } from '@/components/DeleteConfirmModal';
 import { CategoryPickerSheet, TagPickerSheet, TaxonomyFilterSheet } from '@/components/TaxonomySheets';
 import { TorrentActionSheet } from '@/components/TorrentActionSheet';
-import { fillOnGlass, glassModalAnimation, GlassSheet, GlassSurface, liquidGlass } from '@/components/ui/glass';
+import { DismissableOverlay, fillOnGlass, glassModalAnimation, GlassSheet, GlassSurface, liquidGlass } from '@/components/ui/glass';
 import { stateColor, type ThemeColors } from '@/constants/theme';
 import { useTorrentAction, useTorrents, useTransfer } from '@/hooks/use-qbit';
 import { useTheme } from '@/hooks/use-theme';
@@ -459,7 +459,7 @@ export default function TorrentsScreen() {
         transparent
         animationType={glassModalAnimation}
         onRequestClose={() => setSortModalVisible(false)}>
-        <Pressable style={styles.modalOverlay} onPress={() => setSortModalVisible(false)}>
+        <DismissableOverlay style={styles.modalOverlay} onDismiss={() => setSortModalVisible(false)}>
           <GlassSheet style={styles.sortSheet}>
             <Text style={styles.sortSheetTitle}>Sort by</Text>
             {SORT_OPTIONS.map(({ field, label }) => {
@@ -486,7 +486,7 @@ export default function TorrentsScreen() {
               );
             })}
           </GlassSheet>
-        </Pressable>
+        </DismissableOverlay>
       </Modal>
 
       <DeleteConfirmModal
