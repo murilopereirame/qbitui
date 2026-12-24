@@ -156,7 +156,7 @@ push to `main` and on every pull request:
 
 | Runner | Output |
 |---|---|
-| `macos-14` (Apple Silicon) | `.dmg` + `.zip` (x64 & arm64) |
+| `macos-26` (Apple Silicon) | `.dmg` + `.zip` (x64 & arm64) |
 | `windows-latest` | `.exe` (NSIS) |
 | `ubuntu-22.04` | `.AppImage` + `.deb` |
 
