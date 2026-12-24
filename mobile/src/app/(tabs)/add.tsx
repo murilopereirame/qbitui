@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TorrentContentPicker } from '@/components/TorrentContentPicker';
+import { PrimaryButton } from '@/components/ui/glass';
 import type { ThemeColors } from '@/constants/theme';
 import { useAddTorrent } from '@/hooks/use-qbit';
 import { useCategories, useTags } from '@/hooks/use-taxonomy';
@@ -262,7 +263,10 @@ export default function AddTorrentScreen() {
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled">
           <Text style={styles.title}>Add Torrent</Text>
 
           {/* Mode toggle */}
@@ -434,7 +438,8 @@ export default function AddTorrentScreen() {
             <Text style={styles.toggleLabel}>Add as paused</Text>
           </Pressable>
 
-          <Pressable
+          <PrimaryButton
+            containerStyle={styles.buttonWrap}
             style={[styles.button, !canAdd && styles.buttonDisabled]}
             onPress={handleAdd}
             disabled={!canAdd}>
@@ -443,7 +448,7 @@ export default function AddTorrentScreen() {
             ) : (
               <Text style={styles.buttonText}>{addButtonLabel()}</Text>
             )}
-          </Pressable>
+          </PrimaryButton>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -565,12 +570,12 @@ const createStyles = (c: ThemeColors) =>
     },
     toggleKnobOn: { alignSelf: 'flex-end' },
     toggleLabel: { color: c.text, fontSize: 14 },
+    buttonWrap: { marginTop: 20 },
     button: {
       backgroundColor: c.accentStrong,
       borderRadius: 10,
       paddingVertical: 14,
       alignItems: 'center',
-      marginTop: 20,
     },
     buttonDisabled: { opacity: 0.5 },
     buttonText: { color: '#ffffff', fontWeight: '700', fontSize: 16 },

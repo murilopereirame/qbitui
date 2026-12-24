@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 
 import { CategoryPickerSheet, TagPickerSheet } from '@/components/TaxonomySheets';
+import { DismissableOverlay, fillOnGlass, GlassSheet, liquidGlass } from '@/components/ui/glass';
 import { stateColor as stateTokenColor, type ThemeColors } from '@/constants/theme';
 import { useApi, useTorrentAction, useTorrents } from '@/hooks/use-qbit';
 import { useTheme } from '@/hooks/use-theme';
@@ -133,9 +134,8 @@ export function TorrentActionSheet({ torrent: target, onClose, onSelect, onDelet
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
-      <Pressable style={styles.overlay} onPress={close}>
-        {/* Stop propagation so taps inside the sheet don't dismiss it. */}
-        <Pressable style={styles.sheet} onPress={() => {}}>
+      <DismissableOverlay style={styles.overlay} onDismiss={close}>
+        <GlassSheet style={styles.sheet}>
           <View style={styles.handle} />
 
           {torrent && (
@@ -262,8 +262,8 @@ export function TorrentActionSheet({ torrent: target, onClose, onSelect, onDelet
               />
             </>
           )}
-        </Pressable>
-      </Pressable>
+        </GlassSheet>
+      </DismissableOverlay>
     </Modal>
   );
 }
@@ -388,10 +388,8 @@ StyleSheet.create({
       alignItems: 'center',
       gap: 4,
       paddingVertical: 10,
-      borderRadius: 10,
-      backgroundColor: c.surface,
-      borderWidth: 1,
-      borderColor: c.border,
+      borderRadius: liquidGlass ? 16 : 10,
+      ...fillOnGlass(c.surface, c.border),
     },
     iconActionLabel: { color: c.textSecondary, fontSize: 11, fontWeight: '600' },
     divider: { height: 1, backgroundColor: c.border, marginVertical: 8 },
@@ -410,10 +408,8 @@ StyleSheet.create({
     cancelBtn: {
       marginTop: 8,
       paddingVertical: 13,
-      borderRadius: 12,
-      backgroundColor: c.surface,
-      borderWidth: 1,
-      borderColor: c.border,
+      borderRadius: liquidGlass ? 24 : 12,
+      ...fillOnGlass(c.surface, c.border),
       alignItems: 'center',
     },
     cancelText: { color: c.textSecondary, fontSize: 15, fontWeight: '600' },

@@ -1,3 +1,4 @@
+import { useHeaderHeight } from '@react-navigation/elements';
 import { useLocalSearchParams, useNavigation } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
@@ -11,9 +12,10 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SpeedCharts } from '@/components/SpeedCharts';
+import { DismissableOverlay, fillOnGlass, glassModalAnimation, GlassSheet, GlassSurface, liquidGlass } from '@/components/ui/glass';
 import type { ThemeColors } from '@/constants/theme';
 import { useSetTorrentFilePriority, useTorrentDetails, useTorrents } from '@/hooks/use-qbit';
 import { useSpeedHistory } from '@/hooks/use-speed-history';
@@ -27,6 +29,8 @@ type Tab = 'properties' | 'trackers' | 'files';
 export default function TorrentDetailsScreen() {
   const styles = useThemedStyles(createStyles);
   const colors = useTheme();
+  const headerHeight = useHeaderHeight();
+  const insets = useSafeAreaInsets();
   const { hash } = useLocalSearchParams<{ hash: string }>();
   const navigation = useNavigation();
   const [activeTab, setActiveTab] = useState<Tab>('properties');
@@ -112,25 +116,32 @@ export default function TorrentDetailsScreen() {
 
   const allSelected = !!files.data?.length && selectedFileIndexes.size === files.data.length;
 
+  const tabBar = (
+    <GlassSurface
+      style={styles.tabs}
+      glassStyle={[styles.tabsGlass, { top: headerHeight + 8 }]}>
+      {(['properties', 'trackers', 'files'] as Tab[]).map((tab) => (
+        <Pressable
+          key={tab}
+          style={[styles.tab, activeTab === tab && styles.tabActive]}
+          onPress={() => setActiveTab(tab)}>
+          <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
+            {tab.charAt(0).toUpperCase() + tab.slice(1)}
+          </Text>
+        </Pressable>
+      ))}
+    </GlassSurface>
+  );
+
   return (
-    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
-      {/* Tabs */}
-      <View style={styles.tabs}>
-        {(['properties', 'trackers', 'files'] as Tab[]).map((tab) => (
-          <Pressable
-            key={tab}
-            style={[styles.tab, activeTab === tab && styles.tabActive]}
-            onPress={() => setActiveTab(tab)}>
-            <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
-              {tab.charAt(0).toUpperCase() + tab.slice(1)}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+    <SafeAreaView style={styles.safeArea} edges={liquidGlass ? [] : ['bottom']}>
+      {!liquidGlass && tabBar}
 
       {/* Content */}
       {activeTab === 'properties' && (
-        <ScrollView contentContainerStyle={styles.tabContent}>
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={styles.tabContent}>
           <SpeedCharts
             history={speedHistory}
             dlSpeed={torrent?.dlspeed ?? properties.data?.dl_speed ?? 0}
@@ -171,6 +182,7 @@ export default function TorrentDetailsScreen() {
         <FlatList
           data={trackers.data ?? []}
           keyExtractor={(_, i) => String(i)}
+          contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={styles.tabContent}
           ListEmptyComponent={
             trackers.isLoading ? (
@@ -200,7 +212,11 @@ export default function TorrentDetailsScreen() {
             style={styles.fileList}
             data={files.data ?? []}
             keyExtractor={(f) => String(f.index)}
-            contentContainerStyle={styles.tabContent}
+            contentInsetAdjustmentBehavior="automatic"
+            contentContainerStyle={[
+              styles.tabContent,
+              liquidGlass && selectedFileIndexes.size > 0 && styles.tabContentAboveBulkBar,
+            ]}
             ListHeaderComponent={
               files.data && files.data.length > 0 ? (
                 <Pressable style={styles.selectAllRow} onPress={toggleSelectAll}>
@@ -273,7 +289,9 @@ export default function TorrentDetailsScreen() {
             }}
           />
           {selectedFileIndexes.size > 0 && (
-            <View style={styles.bulkBar}>
+            <GlassSurface
+              style={styles.bulkBar}
+              glassStyle={[styles.bulkBarGlass, { bottom: insets.bottom + 8 }]}>
               <Text style={styles.bulkCount}>{selectedFileIndexes.size} selected</Text>
               <Pressable
                 style={[styles.bulkPriorityButton, isSettingFilePriority && styles.bulkPriorityButtonDisabled]}
@@ -284,16 +302,16 @@ export default function TorrentDetailsScreen() {
               <Pressable onPress={clearFileSelection} style={styles.bulkClear}>
                 <Text style={styles.bulkClearText}>✕</Text>
               </Pressable>
-            </View>
+            </GlassSurface>
           )}
 
           <Modal
             visible={priorityPickerOpen}
             transparent
-            animationType="fade"
+            animationType={glassModalAnimation}
             onRequestClose={() => setPriorityPickerOpen(false)}>
-            <Pressable style={styles.modalOverlay} onPress={() => setPriorityPickerOpen(false)}>
-              <View style={styles.prioritySheet}>
+            <DismissableOverlay style={styles.modalOverlay} onDismiss={() => setPriorityPickerOpen(false)}>
+              <GlassSheet style={styles.prioritySheet}>
                 <Text style={styles.sheetTitle}>Set Priority</Text>
                 {FILE_PRIORITIES.map((opt) => (
                   <Pressable
@@ -309,11 +327,14 @@ export default function TorrentDetailsScreen() {
                 <Pressable style={styles.sheetCancel} onPress={() => setPriorityPickerOpen(false)}>
                   <Text style={styles.sheetCancelText}>Cancel</Text>
                 </Pressable>
-              </View>
-            </Pressable>
+              </GlassSheet>
+            </DismissableOverlay>
           </Modal>
         </>
       )}
+
+      {/* Last, so on glass it floats above the content. */}
+      {liquidGlass && tabBar}
     </SafeAreaView>
   );
 }
@@ -356,18 +377,27 @@ StyleSheet.create({
       borderBottomColor: c.border,
       backgroundColor: c.card,
     },
+    tabsGlass: {
+      position: 'absolute',
+      left: 12,
+      right: 12,
+      borderRadius: 24,
+      padding: 4,
+    },
     tab: {
       flex: 1,
       paddingVertical: 12,
       alignItems: 'center',
     },
-    tabActive: {
-      borderBottomWidth: 2,
-      borderBottomColor: c.accent,
-    },
+    // An underline would collide with the capsule's rounded edge.
+    tabActive: liquidGlass
+      ? { ...fillOnGlass(c.surface, c.border), borderRadius: 20 }
+      : { borderBottomWidth: 2, borderBottomColor: c.accent },
     tabText: { color: c.textSubtle, fontSize: 14, fontWeight: '500' },
     tabTextActive: { color: c.accent },
-    tabContent: { paddingBottom: 24 },
+    // On glass the tabs and the bulk bar float over the content.
+    tabContent: { paddingTop: liquidGlass ? 64 : 0, paddingBottom: 24 },
+    tabContentAboveBulkBar: { paddingBottom: 88 },
     noData: { color: c.textSubtle, textAlign: 'center', marginTop: 32 },
     trackerRow: {
       paddingHorizontal: 16,
@@ -477,6 +507,7 @@ StyleSheet.create({
       borderTopColor: c.borderStrong,
       gap: 8,
     },
+    bulkBarGlass: { position: 'absolute', left: 12, right: 12, borderRadius: 28 },
     bulkCount: {
       color: c.textSecondary,
       fontSize: 12,

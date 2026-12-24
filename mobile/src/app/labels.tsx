@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native';
 
+import { DismissableOverlay, glassModalAnimation, GlassSurface } from '@/components/ui/glass';
 import type { ThemeColors } from '@/constants/theme';
 import { useTorrents } from '@/hooks/use-qbit';
 import { useCategories, useCategoryMutations, useTagMutations, useTags } from '@/hooks/use-taxonomy';
@@ -34,7 +35,10 @@ export default function LabelsScreen() {
     <KeyboardAvoidingView
       style={styles.flex}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled">
         <CategoriesSection />
         <TagsSection />
       </ScrollView>
@@ -211,9 +215,9 @@ function EditCategoryModal({
   }
 
   return (
-    <Modal visible={!!target} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.modalOverlay} onPress={onClose}>
-        <Pressable style={styles.modalCard} onPress={() => {}}>
+    <Modal visible={!!target} transparent animationType={glassModalAnimation} onRequestClose={onClose}>
+      <DismissableOverlay style={styles.modalOverlay} onDismiss={onClose}>
+        <GlassSurface style={styles.modalCard} glassStyle={styles.modalCardGlass}>
           <Text style={styles.modalTitle}>{target?.name}</Text>
           <Text style={styles.modalHint}>Where torrents in this category are saved.</Text>
           <TextInput
@@ -237,8 +241,8 @@ function EditCategoryModal({
               <Text style={styles.modalSaveText}>Save</Text>
             </Pressable>
           </View>
-        </Pressable>
-      </Pressable>
+        </GlassSurface>
+      </DismissableOverlay>
     </Modal>
   );
 }
@@ -422,6 +426,7 @@ const createStyles = (c: ThemeColors) =>
       padding: 20,
       gap: 6,
     },
+    modalCardGlass: { borderRadius: 32 },
     modalTitle: { color: c.text, fontSize: 17, fontWeight: '700' },
     modalHint: { color: c.textSubtle, fontSize: 13, marginBottom: 8 },
     modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
