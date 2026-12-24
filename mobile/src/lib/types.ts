@@ -92,7 +92,11 @@ export interface TransferInfo {
   dl_rate_limit: number;
   up_rate_limit: number;
   dht_nodes: number;
+  /** "connected" (reachable), "firewalled" or "disconnected". */
   connection_status: string;
+  /** Empty until detected; missing before qBittorrent 5.1. */
+  last_external_address_v4?: string;
+  last_external_address_v6?: string;
 }
 
 export interface AddTorrentOptions {
