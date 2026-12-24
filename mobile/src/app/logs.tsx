@@ -1,3 +1,4 @@
+import { useHeaderHeight } from '@react-navigation/elements';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   FlatList,
@@ -8,6 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { fillOnGlass, GlassSurface, liquidGlass } from '@/components/ui/glass';
 import type { ThemeColors } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useThemedStyles } from '@/hooks/use-themed-styles';
@@ -28,6 +30,7 @@ function formatTs(ts: number): string {
 export default function LogsScreen() {
   const styles = useThemedStyles(createStyles);
   const colors = useTheme();
+  const headerHeight = useHeaderHeight();
   const [entries, setEntries] = useState<readonly LogEntry[]>(() => logger.getLogs());
 
   useEffect(() => {
@@ -56,14 +59,20 @@ export default function LogsScreen() {
 
   const reversed = [...entries].reverse();
 
+  const toolbar = (
+    <GlassSurface
+      style={styles.toolbar}
+      glassStyle={[styles.toolbarGlass, { top: headerHeight + 8 }]}>
+      <Text style={styles.count}>{entries.length} entries</Text>
+      <Pressable style={styles.clearBtn} onPress={handleClear}>
+        <Text style={styles.clearText}>Clear</Text>
+      </Pressable>
+    </GlassSurface>
+  );
+
   return (
-    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
-      <View style={styles.toolbar}>
-        <Text style={styles.count}>{entries.length} entries</Text>
-        <Pressable style={styles.clearBtn} onPress={handleClear}>
-          <Text style={styles.clearText}>Clear</Text>
-        </Pressable>
-      </View>
+    <SafeAreaView style={styles.safeArea} edges={liquidGlass ? [] : ['bottom']}>
+      {!liquidGlass && toolbar}
 
       {reversed.length === 0 ? (
         <View style={styles.empty}>
@@ -74,9 +83,13 @@ export default function LogsScreen() {
           data={reversed}
           keyExtractor={(_, i) => String(i)}
           renderItem={renderItem}
+          contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={styles.list}
         />
       )}
+
+      {/* Last, so on glass it floats above the entries. */}
+      {liquidGlass && toolbar}
     </SafeAreaView>
   );
 }
@@ -93,17 +106,16 @@ StyleSheet.create({
       borderBottomWidth: 1,
       borderBottomColor: c.border,
     },
+    toolbarGlass: { position: 'absolute', left: 12, right: 12, borderRadius: 24 },
     count: { color: c.textSubtle, fontSize: 12 },
     clearBtn: {
       paddingHorizontal: 12,
       paddingVertical: 6,
-      backgroundColor: c.surfaceRaised,
-      borderRadius: 8,
-      borderWidth: 1,
-      borderColor: c.borderStrong,
+      borderRadius: liquidGlass ? 16 : 8,
+      ...fillOnGlass(c.surfaceRaised, c.borderStrong),
     },
     clearText: { color: c.textSecondary, fontSize: 13, fontWeight: '600' },
-    list: { paddingVertical: 4 },
+    list: { paddingTop: liquidGlass ? 64 : 4, paddingBottom: 4 },
     row: {
       flexDirection: 'row',
       flexWrap: 'wrap',

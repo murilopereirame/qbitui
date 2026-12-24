@@ -5,6 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 
+import { liquidGlass } from '@/components/ui/glass';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { logger } from '@/lib/logger';
 import { useAuthStore } from '@/store';
@@ -80,15 +81,15 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen
             name="torrent/[hash]"
-            options={{ headerShown: true, title: 'Torrent Details', presentation: 'card' }}
+            options={{ headerShown: true, title: 'Torrent Details', headerBackButtonDisplayMode: 'minimal', presentation: 'card', headerTransparent: liquidGlass }}
           />
           <Stack.Screen
             name="logs"
-            options={{ headerShown: true, title: 'App Logs', presentation: 'card', headerBackTitle: 'Settings' }}
+            options={{ headerShown: true, title: 'App Logs', presentation: 'card', headerTransparent: liquidGlass, headerBackTitle: 'Settings' }}
           />
           <Stack.Screen
             name="labels"
-            options={{ headerShown: true, title: 'Categories & Tags', presentation: 'card' }}
+            options={{ headerShown: true, title: 'Categories & Tags', headerBackButtonDisplayMode: 'minimal', presentation: 'card', headerTransparent: liquidGlass }}
           />
         </Stack>
       </ThemeProvider>
