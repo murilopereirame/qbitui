@@ -15,7 +15,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SpeedCharts } from '@/components/SpeedCharts';
-import { glassModalAnimation, GlassSheet, GlassSurface, liquidGlass } from '@/components/ui/glass';
+import { fillOnGlass, glassModalAnimation, GlassSheet, GlassSurface, liquidGlass } from '@/components/ui/glass';
 import type { ThemeColors } from '@/constants/theme';
 import { useSetTorrentFilePriority, useTorrentDetails, useTorrents } from '@/hooks/use-qbit';
 import { useSpeedHistory } from '@/hooks/use-speed-history';
@@ -382,17 +382,17 @@ StyleSheet.create({
       left: 12,
       right: 12,
       borderRadius: 24,
-      paddingHorizontal: 12,
+      padding: 4,
     },
     tab: {
       flex: 1,
       paddingVertical: 12,
       alignItems: 'center',
     },
-    tabActive: {
-      borderBottomWidth: 2,
-      borderBottomColor: c.accent,
-    },
+    // An underline would collide with the capsule's rounded edge.
+    tabActive: liquidGlass
+      ? { ...fillOnGlass(c.surface, c.border), borderRadius: 20 }
+      : { borderBottomWidth: 2, borderBottomColor: c.accent },
     tabText: { color: c.textSubtle, fontSize: 14, fontWeight: '500' },
     tabTextActive: { color: c.accent },
     // On glass the tabs and the bulk bar float over the content.

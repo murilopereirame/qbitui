@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         # Intel machines are a separate pool, for when the arm64 one is full.
-        os: [macos-latest, macos-15-intel]
+        os: [macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -78,49 +78,62 @@ jobs:
           w='- waitForAnimationToEnd: {timeout: 3000}'
           printf '%s' "$H" > list.yaml; cat >> list.yaml <<Y
           $w
-          - takeScreenshot: /tmp/out/01-list
+          - takeScreenshot: 01-list
           - swipe: {start: "50%,75%", end: "50%,50%", duration: 900}
           $w
-          - takeScreenshot: /tmp/out/02-list-scrolled
+          - takeScreenshot: 02-list-scrolled
           Y
           printf '%s' "$H" > sheet.yaml; cat >> sheet.yaml <<Y
           - longPressOn: "debian-13.*"
           $w
-          - takeScreenshot: /tmp/out/03-actions
+          - takeScreenshot: 03-actions
+          - tapOn: {point: "35%,88%"}
+          $w
+          - takeScreenshot: 11-selection
+          Y
+          printf '%s' "$H" > delete.yaml; cat >> delete.yaml <<Y
+          - longPressOn: "debian-13.*"
+          $w
+          - swipe: {start: "50%,80%", end: "50%,30%", duration: 600}
+          $w
+          - tapOn: {point: "25%,87%"}
+          $w
+          - takeScreenshot: 12-delete
           Y
           printf '%s' "$H" > sort.yaml; cat >> sort.yaml <<Y
           - tapOn: ".*Date Added.*"
           $w
-          - takeScreenshot: /tmp/out/04-sort
+          - takeScreenshot: 04-sort
           Y
           printf '%s' "$H" > details.yaml; cat >> details.yaml <<Y
           - tapOn: "ubuntu-26.*"
           $w
-          - takeScreenshot: /tmp/out/05-details
+          - takeScreenshot: 05-details
           - swipe: {start: "50%,75%", end: "50%,50%", duration: 900}
           $w
-          - takeScreenshot: /tmp/out/06-details-scrolled
+          - takeScreenshot: 06-details-scrolled
           - tapOn: "Files"
           $w
           - tapOn: ".*Select All"
           $w
-          - takeScreenshot: /tmp/out/07-files
+          - takeScreenshot: 07-files
           Y
           printf '%s' "$H" > tabs.yaml; cat >> tabs.yaml <<Y
           - tapOn: "Add"
           $w
-          - takeScreenshot: /tmp/out/08-add
+          - takeScreenshot: 08-add
           - tapOn: "Settings"
           $w
-          - takeScreenshot: /tmp/out/09-settings
+          - takeScreenshot: 09-settings
           - tapOn: "Categories.*"
           $w
-          - takeScreenshot: /tmp/out/10-labels
+          - takeScreenshot: 10-labels
           Y
           xcrun simctl ui $UDID appearance dark
-          for f in list sheet sort details tabs; do maestro --device $UDID test $f.yaml || { echo "FAILED $f"; xcrun simctl io $UDID screenshot /tmp/out/fail-$f.png; }; done
+          for f in list sheet delete sort details tabs; do maestro --device $UDID test $f.yaml || { echo "FAILED $f"; xcrun simctl io $UDID screenshot /tmp/out/fail-$f.png; }; done
           xcrun simctl ui $UDID appearance light
-          sed 's#/tmp/out/#/tmp/out/light-#' list.yaml > ll.yaml; maestro --device $UDID test ll.yaml || true
+          sed 's#takeScreenshot: #takeScreenshot: light-#' list.yaml > ll.yaml; maestro --device $UDID test ll.yaml || true
+          find $HOME/.maestro /tmp/flows \( -name '[01][0-9]-*.png' -o -name 'light-*.png' \) -exec cp {} /tmp/out/ \;
           ls -l /tmp/out
       - name: Print the images
         if: always()
