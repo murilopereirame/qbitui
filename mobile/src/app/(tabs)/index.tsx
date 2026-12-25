@@ -22,6 +22,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ConnectionStatusBar } from '@/components/ConnectionStatusBar';
 import { DeleteConfirmModal } from '@/components/DeleteConfirmModal';
 import { CategoryPickerSheet, TagPickerSheet, TaxonomyFilterSheet } from '@/components/TaxonomySheets';
 import { TorrentActionSheet } from '@/components/TorrentActionSheet';
@@ -256,6 +257,8 @@ export default function TorrentsScreen() {
           </View>
         )}
       </Animated.View>
+
+      <ConnectionStatusBar />
 
       {/* Search */}
       <View style={styles.searchWrap}>

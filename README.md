@@ -14,6 +14,7 @@ A modern, production-ready web interface for qBittorrent built with Next.js, Tai
 - 📁 **Torrent file upload** — drag-and-drop `.torrent` file upload with multi-file support
 - 🗂️ **Content preview before adding** — `.torrent` files are parsed locally, and magnet links are looked up through a metadata API you configure in Settings, so you can pick which files to download before the torrent starts (also available in the mobile app)
 - 📊 **Live updates** — 2-second polling for real-time progress, speeds, and state
+- 🌐 **Connection status** — see whether qBittorrent is reachable, firewalled or disconnected, plus its external IPv4/IPv6 addresses (qBittorrent 5.1+) and DHT node count (web, desktop and the Expo mobile app)
 - 🔍 **Filter & search** — filter by state (all/downloading/seeding/paused/completed/error), category, or tag
 - 🏷️ **Categories & tags** — create, edit and delete them, assign them to torrents in bulk, and filter the list by them (web, desktop and the Expo mobile app)
 - 📦 **Bulk actions** — select multiple torrents and apply actions in bulk
@@ -155,7 +156,7 @@ push to `main` and on every pull request:
 
 | Runner | Output |
 |---|---|
-| `macos-14` (Apple Silicon) | `.dmg` + `.zip` (x64 & arm64) |
+| `macos-26` (Apple Silicon) | `.dmg` + `.zip` (x64 & arm64) |
 | `windows-latest` | `.exe` (NSIS) |
 | `ubuntu-22.04` | `.AppImage` + `.deb` |
 
@@ -242,7 +243,7 @@ in an encrypted httpOnly cookie that is inaccessible to JavaScript.
 | `/api/torrents/action` | POST | Perform action (pause/resume/delete/recheck/reannounce/top/up/down/bottom/setCategory/addTags/removeTags) |
 | `/api/torrents/details` | GET | Get detailed torrent data (properties/trackers/peers/web seeds/files) |
 | `/api/torrents/file-priority` | POST | Change torrent file priority in batch |
-| `/api/transfer` | GET | Global transfer info (speeds) |
+| `/api/transfer` | GET | Global transfer info (speeds, connection status, external IPs, DHT nodes) |
 | `/api/categories` | GET/POST/PATCH/DELETE | List, create, edit (save path) and remove categories |
 | `/api/tags` | GET/POST/DELETE | List, create and delete tags |
 
@@ -276,6 +277,7 @@ in an encrypted httpOnly cookie that is inaccessible to JavaScript.
 │   │   └── LoginForm.tsx
 │   ├── layout/
 │   │   ├── Sidebar.tsx
+│   │   ├── StatusBar.tsx       # Connection status, external IPs and DHT nodes
 │   │   └── TopBar.tsx
 │   ├── theme/
 │   │   └── ThemeToggle.tsx     # Light/dark/system switcher

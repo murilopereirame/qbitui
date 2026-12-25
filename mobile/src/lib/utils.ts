@@ -1,4 +1,4 @@
-import { TorrentFilter, TorrentState } from './types';
+import { TorrentFilter, TorrentState, TransferInfo } from './types';
 
 /** Converts a 0-1 progress value to a React Native DimensionValue percentage string. */
 export function toPercent(progress: number): `${number}%` {
@@ -151,4 +151,36 @@ export function parseTorrentTags(tags: string | undefined): string[] {
     .split(',')
     .map((tag) => tag.trim())
     .filter(Boolean);
+}
+
+export type ConnectionTone = 'positive' | 'warning' | 'negative' | 'unknown';
+
+export interface ConnectionStatusInfo {
+  label: string;
+  /** Short plain-language explanation of what the status means. */
+  hint: string;
+  tone: ConnectionTone;
+}
+
+/** Describes the `connection_status` qBittorrent reports in its transfer info. */
+export function getConnectionStatus(status: string | undefined): ConnectionStatusInfo {
+  switch (status) {
+    case 'connected':
+      return { label: 'Connected', hint: 'reachable by peers', tone: 'positive' };
+    case 'firewalled':
+      return { label: 'Firewalled', hint: 'no incoming connections', tone: 'warning' };
+    case 'disconnected':
+      return { label: 'Disconnected', hint: 'not listening for peers', tone: 'negative' };
+    default:
+      return { label: 'Unknown', hint: 'status unavailable', tone: 'unknown' };
+  }
+}
+
+/** The external IPv4/IPv6 addresses qBittorrent has detected, if any. */
+export function getExternalIPs(
+  info: Pick<TransferInfo, 'last_external_address_v4' | 'last_external_address_v6'> | undefined
+): string[] {
+  return [info?.last_external_address_v4, info?.last_external_address_v6].filter(
+    (ip): ip is string => !!ip
+  );
 }

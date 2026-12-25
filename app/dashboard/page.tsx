@@ -1,4 +1,5 @@
 import { Sidebar } from "@/components/layout/Sidebar";
+import { StatusBar } from "@/components/layout/StatusBar";
 import { TopBar } from "@/components/layout/TopBar";
 import { TorrentTable } from "@/components/torrents/TorrentTable";
 import { AddTorrentModal } from "@/components/torrents/AddTorrentModal";
@@ -16,6 +17,7 @@ export default function DashboardPage() {
           <TorrentTable />
           <TorrentDetailsPanel />
         </main>
+        <StatusBar />
       </div>
       <AddTorrentModal />
     </div>
