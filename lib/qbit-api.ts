@@ -7,8 +7,10 @@ import {
   TorrentPeer,
   TorrentFile,
   Category,
+  ConnectionLimits,
 } from "./types";
 import { addRequestLog } from "./request-log";
+import { readConnectionLimits } from "./connection-limits";
 
 export class QBitAPI {
   private readonly safeHost: string;
@@ -31,7 +33,11 @@ export class QBitAPI {
     return `${this.safeHost}${path}`;
   }
 
-  private async loggedFetch(url: string, options: RequestInit = {}): Promise<Response> {
+  private async loggedFetch(
+    url: string,
+    options: RequestInit = {},
+    { logBody = true }: { logBody?: boolean } = {}
+  ): Promise<Response> {
     const start = Date.now();
     const path = new URL(url).pathname + new URL(url).search;
     const method = (options.method ?? "GET").toUpperCase();
@@ -39,7 +45,7 @@ export class QBitAPI {
       const res = await fetch(url, options);
       const ct = res.headers.get("content-type") ?? "";
       let body: string | undefined;
-      if (ct.includes("text") || ct.includes("json")) {
+      if (logBody && (ct.includes("text") || ct.includes("json"))) {
         const text = await res.clone().text();
         body = text.length > 500 ? text.slice(0, 500) + "…" : text;
       }
@@ -81,6 +87,23 @@ export class QBitAPI {
     });
     if (!res.ok) throw new Error("Failed to fetch transfer info");
     return res.json();
+  }
+
+  async getConnectionLimits(): Promise<ConnectionLimits> {
+    // The preferences hold mail and proxy passwords, so keep them out of the request log.
+    const res = await this.loggedFetch(
+      this.url("/api/v2/app/preferences"),
+      { headers: this.headers },
+      { logBody: false }
+    );
+    if (!res.ok) throw new Error(`Failed to fetch connection limits: ${res.status}`);
+    return readConnectionLimits(await res.json());
+  }
+
+  /** Applies to the whole qBittorrent server; preferences left out stay as they are. */
+  async setConnectionLimits({ total, perTorrent }: ConnectionLimits): Promise<void> {
+    const preferences = { max_connec: total, max_connec_per_torrent: perTorrent };
+    await this.formPost("/api/v2/app/setPreferences", { json: JSON.stringify(preferences) }, "Failed to save connection limits");
   }
 
   async getCategories(): Promise<Record<string, Category>> {

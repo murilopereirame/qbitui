@@ -15,6 +15,7 @@ A modern, production-ready web interface for qBittorrent built with Next.js, Tai
 - 🗂️ **Content preview before adding** — `.torrent` files are parsed locally, and magnet links are looked up through a metadata API you configure in Settings, so you can pick which files to download before the torrent starts (also available in the mobile app)
 - 📊 **Live updates** — 2-second polling for real-time progress, speeds, and state
 - 🌐 **Connection status** — see whether qBittorrent is reachable, firewalled or disconnected, plus its external IPv4/IPv6 addresses (qBittorrent 5.1+) and DHT node count (web, desktop and the Expo mobile app)
+- 🚀 **Connection limits** — raise or remove how many peers qBittorrent connects to, overall and per torrent, from Settings (web, desktop and the Expo mobile app)
 - 🔍 **Filter & search** — filter by state (all/downloading/seeding/paused/completed/error), category, or tag
 - 🏷️ **Categories & tags** — create, edit and delete them, assign them to torrents in bulk, and filter the list by them (web, desktop and the Expo mobile app)
 - 📦 **Bulk actions** — select multiple torrents and apply actions in bulk
