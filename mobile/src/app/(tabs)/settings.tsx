@@ -5,9 +5,12 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { ThemeColors } from '@/constants/theme';
+import { useConnectionLimits, useSetConnectionLimits } from '@/hooks/use-connection-limits';
 import { useTheme } from '@/hooks/use-theme';
 import { useThemedStyles } from '@/hooks/use-themed-styles';
+import { formatConnectionLimit, parseConnectionLimit } from '@/lib/connection-limits';
 import { validateMetadataApiUrl } from '@/lib/metadata-api';
+import type { ConnectionLimits } from '@/lib/types';
 import { useAuthStore } from '@/store';
 import { useSettingsStore } from '@/store/settings';
 import { useThemeStore, type ThemeMode } from '@/store/theme';
@@ -59,6 +62,15 @@ export default function SettingsScreen() {
             <Text style={styles.sectionTitle}>Connection</Text>
             <View style={styles.card}>
               <Row label="Host" value={credentials.host} />
+            </View>
+          </View>
+        )}
+
+        {credentials && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Download Speed</Text>
+            <View style={styles.card}>
+              <ConnectionLimitsField />
             </View>
           </View>
         )}
@@ -147,6 +159,79 @@ function MetadataApiField() {
           <Text style={styles.metadataSaveText}>Save</Text>
         </Pressable>
       </View>
+    </View>
+  );
+}
+
+/** How many peers qBittorrent may connect to, overall and for each torrent. */
+function ConnectionLimitsField() {
+  const styles = useThemedStyles(createStyles);
+  const { data, error } = useConnectionLimits();
+
+  return (
+    <View style={styles.metadataWrap}>
+      <Text style={styles.metadataHint}>
+        More peers can mean faster torrents when enough are available. This changes the qBittorrent server itself, for everyone using it. Leave a field blank for no limit; very high values can overload some routers.
+      </Text>
+      {data ? (
+        // Keyed on the stored values so the draft resets whenever they change.
+        <ConnectionLimitsForm key={`${data.total}/${data.perTorrent}`} limits={data} />
+      ) : (
+        <Text style={styles.metadataHint}>{error ? error.message : 'Loading…'}</Text>
+      )}
+    </View>
+  );
+}
+
+function ConnectionLimitsForm({ limits }: { limits: ConnectionLimits }) {
+  const styles = useThemedStyles(createStyles);
+  const colors = useTheme();
+  const { mutate, isPending } = useSetConnectionLimits();
+  const [total, setTotal] = useState(formatConnectionLimit(limits.total));
+  const [perTorrent, setPerTorrent] = useState(formatConnectionLimit(limits.perTorrent));
+
+  const next = { total: parseConnectionLimit(total), perTorrent: parseConnectionLimit(perTorrent) };
+  const saved = next.total === limits.total && next.perTorrent === limits.perTorrent;
+  const disabled = saved || isPending;
+
+  function save() {
+    if (next.total === null || next.perTorrent === null) {
+      Alert.alert('Invalid limit', 'Enter a whole number of at least 1, or leave the field blank for no limit.');
+      return;
+    }
+    mutate(
+      { total: next.total, perTorrent: next.perTorrent },
+      { onError: (e) => Alert.alert('Could not save limits', e.message) }
+    );
+  }
+
+  const fields = [
+    { label: 'All torrents', value: total, onChange: setTotal },
+    { label: 'Each torrent', value: perTorrent, onChange: setPerTorrent },
+  ];
+
+  return (
+    <View style={styles.limitsRow}>
+      {fields.map((field) => (
+        <View key={field.label} style={styles.limitField}>
+          <Text style={styles.metadataHint}>{field.label}</Text>
+          <TextInput
+            style={[styles.metadataInput, styles.limitInput]}
+            accessibilityLabel={`Connection limit, ${field.label.toLowerCase()}`}
+            value={field.value}
+            onChangeText={field.onChange}
+            placeholder="No limit"
+            placeholderTextColor={colors.placeholder}
+            keyboardType="number-pad"
+          />
+        </View>
+      ))}
+      <Pressable
+        style={[styles.metadataSave, disabled && styles.metadataSaveDisabled]}
+        onPress={save}
+        disabled={disabled}>
+        <Text style={styles.metadataSaveText}>Save</Text>
+      </Pressable>
     </View>
   );
 }
@@ -258,6 +343,9 @@ StyleSheet.create({
     },
     metadataSaveDisabled: { opacity: 0.5 },
     metadataSaveText: { color: '#ffffff', fontWeight: '700', fontSize: 13 },
+    limitsRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-end' },
+    limitField: { flex: 1, gap: 4 },
+    limitInput: { flex: 0 },
     navRow: {
       flexDirection: 'row',
       alignItems: 'center',

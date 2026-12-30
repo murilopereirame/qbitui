@@ -84,6 +84,12 @@ export interface Category {
  */
 export type TaxonomyFilter = string | null;
 
+/** How many peers qBittorrent may be connected to at once; -1 means unlimited. */
+export interface ConnectionLimits {
+  total: number;
+  perTorrent: number;
+}
+
 export interface TransferInfo {
   dl_info_speed: number;
   dl_info_data: number;

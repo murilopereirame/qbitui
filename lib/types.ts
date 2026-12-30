@@ -100,6 +100,12 @@ export interface TransferInfo {
   last_external_address_v6?: string;
 }
 
+/** How many peers qBittorrent may be connected to at once; -1 means unlimited. */
+export interface ConnectionLimits {
+  total: number;
+  perTorrent: number;
+}
+
 export interface SessionData {
   host: string;
   sid: string;

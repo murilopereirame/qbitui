@@ -9,9 +9,12 @@ import { ThemeModeSelector } from "@/components/theme/ThemeToggle";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useMetadataApi } from "@/hooks/useMetadataApi";
+import { useConnectionLimits, useSetConnectionLimits } from "@/hooks/useConnectionLimits";
+import { formatConnectionLimit, parseConnectionLimit } from "@/lib/connection-limits";
 import { validateMetadataApiUrl } from "@/lib/metadata-api";
+import type { ConnectionLimits } from "@/lib/types";
 import { toast } from "sonner";
-import { Magnet, FileText, Info, Palette, ListTree } from "lucide-react";
+import { Magnet, FileText, Info, Palette, ListTree, Gauge } from "lucide-react";
 
 interface HandlerState {
   status: boolean | null; // null = loading
@@ -86,6 +89,13 @@ export default function SettingsPage() {
                 <ThemeModeSelector />
               </div>
             </div>
+          </section>
+
+          <section className="mb-8">
+            <h2 className="text-sm font-semibold text-fg-muted uppercase tracking-wider mb-4">
+              Download Speed
+            </h2>
+            <ConnectionLimitsSetting />
           </section>
 
           {!isElectron && (
@@ -245,6 +255,83 @@ function MetadataApiForm({ url, onSave }: { url: string; onSave: (url: string) =
           </p>
         )}
       </div>
+    </div>
+  );
+}
+
+/** How many peers qBittorrent may connect to, overall and for each torrent. */
+function ConnectionLimitsSetting() {
+  const { data, error } = useConnectionLimits();
+
+  return (
+    <div className="flex items-start gap-4 p-4 bg-surface border border-line rounded-xl">
+      <div className="mt-0.5 shrink-0">
+        <Gauge className="h-5 w-5 text-accent" />
+      </div>
+      <div className="flex-1 min-w-0 space-y-3">
+        <div>
+          <div className="font-medium text-foreground text-sm mb-1">Connection limits</div>
+          <div className="text-xs text-fg-muted leading-relaxed">
+            More peers can mean faster torrents when enough are available. This changes the qBittorrent server itself, for everyone using it. Leave a field blank for no limit; very high values can overload some routers.
+          </div>
+        </div>
+        {data ? (
+          // Keyed on the stored values so the draft resets whenever they change.
+          <ConnectionLimitsForm key={`${data.total}/${data.perTorrent}`} limits={data} />
+        ) : (
+          <p className="text-xs text-fg-subtle">{error ? error.message : "Loading…"}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ConnectionLimitsForm({ limits }: { limits: ConnectionLimits }) {
+  const { mutate, isPending } = useSetConnectionLimits();
+  const [total, setTotal] = useState(formatConnectionLimit(limits.total));
+  const [perTorrent, setPerTorrent] = useState(formatConnectionLimit(limits.perTorrent));
+
+  const next = { total: parseConnectionLimit(total), perTorrent: parseConnectionLimit(perTorrent) };
+  const saved = next.total === limits.total && next.perTorrent === limits.perTorrent;
+
+  function save() {
+    if (next.total === null || next.perTorrent === null) {
+      toast.error("Enter a whole number of at least 1, or leave the field blank for no limit");
+      return;
+    }
+    mutate(
+      { total: next.total, perTorrent: next.perTorrent },
+      {
+        onSuccess: () => toast.success("Connection limits saved"),
+        onError: (error) => toast.error(error.message),
+      }
+    );
+  }
+
+  const fields = [
+    { id: "connections-total", label: "All torrents", value: total, onChange: setTotal },
+    { id: "connections-per-torrent", label: "Each torrent", value: perTorrent, onChange: setPerTorrent },
+  ];
+
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-end gap-2">
+      {fields.map((field) => (
+        <div key={field.id} className="flex-1 space-y-1">
+          <Label htmlFor={field.id} className="text-xs text-fg-muted">
+            {field.label}
+          </Label>
+          <Input
+            id={field.id}
+            value={field.value}
+            onChange={(e) => field.onChange(e.target.value)}
+            placeholder="No limit"
+            inputMode="numeric"
+          />
+        </div>
+      ))}
+      <Button onClick={save} disabled={saved || isPending} className="shrink-0">
+        Save
+      </Button>
     </div>
   );
 }
